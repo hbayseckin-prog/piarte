@@ -33,69 +33,58 @@
 		</div>
 	</form>
 	{% if pending_telafi_requested %}
-		{% if pending_telafi_rows %}
-		<p style="margin:0 0 12px;font-size:14px;color:#0f172a;font-weight:600;">{{ pending_telafi_rows|length }} kayıt</p>
-		<div class="table-wrap">
-			<table>
-				<thead>
-					<tr>
-						<th>Yoklama Tarihi</th>
-						<th>Saat</th>
-						<th>Öğrenci</th>
-						<th>Kurs</th>
-						{% if pending_telafi_show_teacher_filter %}<th>Öğretmen</th>{% endif %}
-					</tr>
-				</thead>
-				<tbody>
-				{% for entry in pending_telafi_rows %}
-				<tr>
-					<td>{{ entry.attendance.marked_at.strftime('%d.%m.%Y') if entry.attendance and entry.attendance.marked_at else '-' }}</td>
-					<td>
-						{% if entry.lesson and (entry.lesson.start_time or entry.lesson.end_time) %}
-							{{ entry.lesson.start_time.strftime('%H:%M') if entry.lesson.start_time else '' }} - {{ entry.lesson.end_time.strftime('%H:%M') if entry.lesson.end_time else '' }}
-						{% else %}-{% endif %}
-					</td>
-					<td><strong>{% if entry.student %}{{ entry.student.first_name }} {{ entry.student.last_name }}{% else %}Öğrenci ID: {{ entry.attendance.student_id }}{% endif %}</strong></td>
-					<td>{{ entry.course.name if entry.course else '-' }}</td>
-					{% if pending_telafi_show_teacher_filter %}
-					<td>{% if entry.teacher %}{{ entry.teacher.first_name }} {{ entry.teacher.last_name }}{% else %}-{% endif %}</td>
-					{% endif %}
-				</tr>
-				{% endfor %}
-				</tbody>
-			</table>
-			<div class="mobile-card-view">
-				{% for entry in pending_telafi_rows %}
-				<div class="mobile-card">
-					<div class="mobile-card-row">
-						<div class="mobile-card-label">Yoklama Tarihi</div>
-						<div class="mobile-card-value">{{ entry.attendance.marked_at.strftime('%d.%m.%Y') if entry.attendance and entry.attendance.marked_at else '-' }}</div>
-					</div>
-					<div class="mobile-card-row">
-						<div class="mobile-card-label">Saat</div>
-						<div class="mobile-card-value">
-							{% if entry.lesson and (entry.lesson.start_time or entry.lesson.end_time) %}
-								{{ entry.lesson.start_time.strftime('%H:%M') if entry.lesson.start_time else '' }} - {{ entry.lesson.end_time.strftime('%H:%M') if entry.lesson.end_time else '' }}
-							{% else %}-{% endif %}
-						</div>
-					</div>
-					<div class="mobile-card-row">
-						<div class="mobile-card-label">Öğrenci</div>
-						<div class="mobile-card-value"><strong>{% if entry.student %}{{ entry.student.first_name }} {{ entry.student.last_name }}{% else %}Öğrenci ID: {{ entry.attendance.student_id }}{% endif %}</strong></div>
-					</div>
-					<div class="mobile-card-row">
-						<div class="mobile-card-label">Kurs</div>
-						<div class="mobile-card-value">{{ entry.course.name if entry.course else '-' }}</div>
-					</div>
-					{% if pending_telafi_show_teacher_filter %}
-					<div class="mobile-card-row">
-						<div class="mobile-card-label">Öğretmen</div>
-						<div class="mobile-card-value">{% if entry.teacher %}{{ entry.teacher.first_name }} {{ entry.teacher.last_name }}{% else %}-{% endif %}</div>
-					</div>
-					{% endif %}
-				</div>
-				{% endfor %}
+		{% if pending_telafi_students %}
+		<p style="margin:0 0 12px;font-size:14px;color:#0f172a;font-weight:600;">{{ pending_telafi_students|length }} öğrenci</p>
+		<style>
+			#telafisi-alinacak .pending-telafi-summary { cursor:pointer; display:flex; gap:12px; align-items:center; padding:12px 14px; }
+			#telafisi-alinacak .pending-telafi-summary strong { flex:1; }
+			#telafisi-alinacak .pending-telafi-summary::-webkit-details-marker { display:none; }
+			#telafisi-alinacak .pending-telafi-summary::before { content:"▸"; color:#64748b; margin-right:8px; }
+			#telafisi-alinacak details[open] > .pending-telafi-summary::before { content:"▾"; }
+			#telafisi-alinacak details { border-bottom:1px solid var(--border); }
+			#telafisi-alinacak details:first-of-type { border-top:1px solid var(--border); }
+		</style>
+		<div>
+			<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 14px 8px 36px;font-size:12px;font-weight:700;color:#64748b;">
+				<span>Öğrenci</span>
+				<span>Telafi Ders</span>
 			</div>
+			{% for student in pending_telafi_students %}
+			<details>
+				<summary class="pending-telafi-summary">
+					<strong>{{ student.name }}</strong>
+					<span style="color:#854d0e;font-weight:700;white-space:nowrap;">{{ student.count }} ders</span>
+				</summary>
+				<div class="table-wrap" style="padding:0 14px 12px 36px;">
+					<table>
+						<thead>
+							<tr>
+								<th>Yoklama Tarihi</th>
+								<th>Saat</th>
+								<th>Kurs</th>
+								{% if pending_telafi_show_teacher_filter %}<th>Öğretmen</th>{% endif %}
+							</tr>
+						</thead>
+						<tbody>
+						{% for entry in student.lessons %}
+						<tr>
+							<td>{{ entry.attendance.marked_at.strftime('%d.%m.%Y') if entry.attendance and entry.attendance.marked_at else '-' }}</td>
+							<td>
+								{% if entry.lesson and (entry.lesson.start_time or entry.lesson.end_time) %}
+									{{ entry.lesson.start_time.strftime('%H:%M') if entry.lesson.start_time else '' }} - {{ entry.lesson.end_time.strftime('%H:%M') if entry.lesson.end_time else '' }}
+								{% else %}-{% endif %}
+							</td>
+							<td>{{ entry.course.name if entry.course else '-' }}</td>
+							{% if pending_telafi_show_teacher_filter %}
+							<td>{% if entry.teacher %}{{ entry.teacher.first_name }} {{ entry.teacher.last_name }}{% else %}-{% endif %}</td>
+							{% endif %}
+						</tr>
+						{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			</details>
+			{% endfor %}
 		</div>
 		{% else %}
 		<p style="color:#64748b;text-align:center;padding:16px;">Telafisi alınacak öğrenci bulunmuyor.</p>

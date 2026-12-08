@@ -3441,6 +3441,28 @@ _PENDING_TELAFI_QUERY_KEYS = frozenset({
 })
 
 
+def _group_pending_telafi_by_student(rows: list[dict]) -> list[dict]:
+    grouped: dict[int, dict] = {}
+    for entry in rows:
+        attendance = entry.get("attendance")
+        student = entry.get("student")
+        student_id = attendance.student_id if attendance else 0
+        bucket = grouped.get(student_id)
+        if bucket is None:
+            if student:
+                name = f"{student.first_name or ''} {student.last_name or ''}".strip()
+            else:
+                name = f"Öğrenci ID: {student_id}"
+            bucket = {"student_id": student_id, "name": name or f"Öğrenci ID: {student_id}", "lessons": []}
+            grouped[student_id] = bucket
+        bucket["lessons"].append(entry)
+    students = list(grouped.values())
+    for item in students:
+        item["count"] = len(item["lessons"])
+    students.sort(key=lambda item: (item["name"].casefold(), item["student_id"]))
+    return students
+
+
 def pending_telafi_panel_context(
     request: Request,
     db: Session,
@@ -3477,6 +3499,7 @@ def pending_telafi_panel_context(
     return {
         "pending_telafi_requested": requested,
         "pending_telafi_rows": rows,
+        "pending_telafi_students": _group_pending_telafi_by_student(rows),
         "pending_telafi_start": start_raw if start_date else "",
         "pending_telafi_end": end_raw if end_date else "",
         "pending_telafi_teacher_id": teacher_raw,

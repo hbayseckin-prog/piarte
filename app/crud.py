@@ -1744,12 +1744,29 @@ VALID_PAYMENT_STATUS_FILTERS = frozenset({"needs_payment", "waiting", "paid"})
 _ATTENDANCE_STATUSES_FOR_PAYMENT = STUDENT_LESSON_STATUSES
 
 
-def payment_cycle_note(total_lessons: int, total_paid_sets: int, has_lesson_today: bool) -> str:
-	"""Ödeme gerekli satırında, 4 derslik sete göre toplam dersin yanındaki not.
+def payment_cycle_note(
+	total_lessons: int,
+	total_paid_sets: int,
+	has_lesson_today: bool,
+	status_filter: str = "needs_payment",
+) -> str:
+	"""Toplam dersin yanında, 4 derslik sete göre kısa not.
 
-	Ödenen setlerin karşıladığı ders aşıldıysa kaç ders geçtiği,
-	tam sette ve öğrencinin bugün dersi varsa ödeme uyarısı döner.
+	Ödeme gerekli: set sınırı aşıldıysa kaç ders geçtiği, tam 4. derste ve
+	bugün ders varsa ödeme uyarısı.
+	Ödeme bekleniyor: her setin 3. dersinde ve bugün ders varsa bekleniyor uyarısı.
 	"""
+	if status_filter == "waiting":
+		covered = total_paid_sets * PACKAGE_LESSON_SIZE
+		on_third_lesson = (
+			total_paid_sets > 0
+			and 0 < total_lessons < covered
+			and total_lessons % PACKAGE_LESSON_SIZE == 3
+		)
+		if on_third_lesson and has_lesson_today:
+			return "bugün ödeme bekleniyor"
+		return ""
+
 	covered = total_paid_sets * PACKAGE_LESSON_SIZE
 	overdue = total_lessons - covered
 	if overdue > 0:
@@ -1939,12 +1956,13 @@ def build_payment_status_list(
 
 		lesson_days_str = ", ".join(sorted(lesson_days)) if lesson_days else "-"
 		lesson_courses_str = ", ".join(sorted(lesson_courses)) if lesson_courses else "-"
-		if include_staff_fields and status_filter == "needs_payment":
+		if include_staff_fields and status_filter in ("needs_payment", "waiting"):
 			today_name = WEEKDAY_MAP_TR[date.today().weekday()]
 			item["payment_cycle_note"] = payment_cycle_note(
 				int(item.get("total_lessons") or 0),
 				int(item.get("total_paid_sets") or 0),
 				today_name in lesson_days,
+				status_filter,
 			)
 		students_needing_payment_lessons[student.id] = {
 			"lesson_days": lesson_days_str,

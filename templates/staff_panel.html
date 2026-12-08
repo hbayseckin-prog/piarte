@@ -192,6 +192,32 @@
 					{% endif %}
 				</tbody>
 			</table>
+			<div class="mobile-card-view">
+				{% if selected_student_payments %}
+					{% for payment in selected_student_payments %}
+					<div class="mobile-card">
+						<div class="mobile-card-row">
+							<div class="mobile-card-label">Tarih</div>
+							<div class="mobile-card-value">{{ payment.payment_date.strftime('%d.%m.%Y') if payment.payment_date else '-' }}</div>
+						</div>
+						<div class="mobile-card-row">
+							<div class="mobile-card-label">Tutar</div>
+							<div class="mobile-card-value">{{ '%.2f'|format(payment.amount_try) }} ₺</div>
+						</div>
+						<div class="mobile-card-row">
+							<div class="mobile-card-label">Yöntem</div>
+							<div class="mobile-card-value">{{ payment.method or '-' }}</div>
+						</div>
+						<div class="mobile-card-row">
+							<div class="mobile-card-label">Not</div>
+							<div class="mobile-card-value">{{ payment.note or '-' }}</div>
+						</div>
+					</div>
+					{% endfor %}
+				{% else %}
+					<p style="color:#64748b;text-align:center;padding:12px;">Ödeme kaydı bulunmuyor.</p>
+				{% endif %}
+			</div>
 		</div>
 	</div>
 	{% endif %}

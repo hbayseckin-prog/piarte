@@ -1754,16 +1754,12 @@ def payment_cycle_note(
 
 	Ödeme gerekli: set sınırı aşıldıysa kaç ders geçtiği, tam 4. derste ve
 	bugün ders varsa ödeme uyarısı.
-	Ödeme bekleniyor: her setin 3. dersinde ve bugün ders varsa mesaj uyarısı.
+	Ödeme bekleniyor: ders sayısı (ödenen set × 4) − 1 ise ve bugün ders varsa mesaj uyarısı.
 	"""
 	if status_filter == "waiting":
 		covered = total_paid_sets * PACKAGE_LESSON_SIZE
-		on_third_lesson = (
-			total_paid_sets > 0
-			and 0 < total_lessons < covered
-			and total_lessons % PACKAGE_LESSON_SIZE == 3
-		)
-		if on_third_lesson and has_lesson_today:
+		on_last_prepaid_lesson = total_paid_sets > 0 and total_lessons == covered - 1
+		if on_last_prepaid_lesson and has_lesson_today:
 			return "ödeme mesajı gönder"
 		return ""
 
@@ -1777,8 +1773,7 @@ def payment_cycle_note(
 
 
 def classify_payment_status(total_lessons: int, total_paid_sets: int) -> dict:
-	position_in_set = total_lessons % 4
-	lessons_covered_by_payment = total_paid_sets * 4
+	lessons_covered_by_payment = total_paid_sets * PACKAGE_LESSON_SIZE
 	within_paid = total_paid_sets > 0 and total_lessons < lessons_covered_by_payment
 
 	if total_paid_sets == 0:
@@ -1794,15 +1789,15 @@ def classify_payment_status(total_lessons: int, total_paid_sets: int) -> dict:
 			"needs_payment": False,
 		}
 	if within_paid:
-		if position_in_set in (0, 1, 2):
+		if total_lessons == lessons_covered_by_payment - 1:
 			return {
-				"payment_status": "✅ Ödeme Yapıldı",
-				"payment_status_class": "paid",
+				"payment_status": "⏳ Ödeme Bekleniyor",
+				"payment_status_class": "waiting",
 				"needs_payment": False,
 			}
 		return {
-			"payment_status": "⏳ Ödeme Bekleniyor",
-			"payment_status_class": "waiting",
+			"payment_status": "✅ Ödeme Yapıldı",
+			"payment_status_class": "paid",
 			"needs_payment": False,
 		}
 	return {

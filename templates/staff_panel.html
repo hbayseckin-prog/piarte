@@ -217,8 +217,7 @@
 	<h3 class="h2">Ödeme Durumu Tablosu</h3>
 	<p style="color:#64748b;margin-bottom:16px;font-size:14px;">
 		📅 Tarih: {{ today.strftime('%d.%m.%Y') if today else '-' }} | 
-		İlk ödeme (0-2 ders): Ödeme Yapıldı | 3. ders: Ödeme Bekleniyor | 4. ders: Ödeme Gerekli | 
-		Her 4 derslik set için aynı mantık uygulanır (5-8, 9-12, 13-16...)
+		Ödenen set dolmadan: Ödeme Yapıldı | (ödenen set × 4) − 1. ders: Ödeme Bekleniyor | set sınırı ve sonrası: Ödeme Gerekli
 	</p>
 	<form method="get" action="/ui/staff" id="staff-payment-filter-form" style="margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
 		<input type="hidden" id="payment_status_filter_input" name="payment_status_filter" value="{{ payment_status_filter or '' }}">

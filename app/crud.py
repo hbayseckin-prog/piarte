@@ -1754,7 +1754,7 @@ def payment_cycle_note(
 
 	Ödeme gerekli: set sınırı aşıldıysa kaç ders geçtiği, tam 4. derste ve
 	bugün ders varsa ödeme uyarısı.
-	Ödeme bekleniyor: her setin 3. dersinde ve bugün ders varsa bekleniyor uyarısı.
+	Ödeme bekleniyor: her setin 3. dersinde ve bugün ders varsa mesaj uyarısı.
 	"""
 	if status_filter == "waiting":
 		covered = total_paid_sets * PACKAGE_LESSON_SIZE
@@ -1764,7 +1764,7 @@ def payment_cycle_note(
 			and total_lessons % PACKAGE_LESSON_SIZE == 3
 		)
 		if on_third_lesson and has_lesson_today:
-			return "bugün ödeme bekleniyor"
+			return "ödeme mesajı gönder"
 		return ""
 
 	covered = total_paid_sets * PACKAGE_LESSON_SIZE

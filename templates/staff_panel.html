@@ -159,6 +159,14 @@
 		{% else %}
 		<p style="color:#64748b;text-align:center;padding:20px;">Bu öğrencinin henüz ders kaydı bulunmuyor.</p>
 		{% endif %}
+
+		<div style="margin-top:16px;padding:12px;background:#fff;border:1px solid var(--border);border-radius:8px;">
+			<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+				<strong style="color:#0f172a;font-size:14px;">Kalan Ders Sayısı:</strong>
+				<span style="color:{% if remaining_lessons_count > 0 %}#15803d{% elif remaining_lessons_count < 0 %}#dc2626{% else %}#b45309{% endif %};font-size:16px;font-weight:600;">{{ remaining_lessons_count }}</span>
+			</div>
+			<p style="margin:6px 0 0 0;color:#64748b;font-size:12px;">Ödenen set × 4 ders saatinden, yapılan ders saati düşülür.</p>
+		</div>
 	</div>
 	
 	<div style="margin-top:20px;padding:16px;background:#f0fdf4;border:1px solid #10b981;border-radius:12px;">

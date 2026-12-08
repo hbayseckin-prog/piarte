@@ -4941,6 +4941,11 @@ def staff_panel(
             total_lessons_count = 0
             student_attendances = []
             selected_student_payments = []
+
+        # Kalan ders: her set 4 ders saati kapsar, yapılan ders saati düşülür.
+        remaining_lessons_count = (
+            len(selected_student_payments) * crud.PACKAGE_LESSON_SIZE
+        ) - int(total_lessons_count or 0)
         
         # Ödeme durumu tablosu (durum seçilmeden liste oluşturulmaz)
         from datetime import date
@@ -5135,6 +5140,7 @@ def staff_panel(
             "student_lessons": student_lessons_formatted,
             "selected_student_payments": selected_student_payments,
             "total_lessons_count": total_lessons_count if 'total_lessons_count' in locals() else 0,
+            "remaining_lessons_count": remaining_lessons_count if 'remaining_lessons_count' in locals() else 0,
             "student_attendances": student_attendances if 'student_attendances' in locals() else [],
             "student_attendance_summary": student_attendance_summary if 'student_attendance_summary' in locals() else {},
             "attendance_date_entries": attendance_date_entries if 'attendance_date_entries' in locals() else [],

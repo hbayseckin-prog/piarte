@@ -1702,10 +1702,11 @@ def teacher_panel(request: Request, selected_teacher_id: int | None = None, star
         # Haftalık program yalnız giriş yapan öğretmen için
         teachers_schedules = build_teachers_schedules(db, all_teachers)
         
-        # Puantaj: durum filtresinin her seçeneğinde yalnız giriş yapan öğretmen
+        # Puantaj listesi yalnız tarih veya durum filtresi varken dolar
         attendance_report = []
         attendance_totals = None
-        if current_teacher_id:
+        has_puantaj_filter = bool(start_date_obj or end_date_obj or status_filter)
+        if current_teacher_id and has_puantaj_filter:
             attendance_report = crud.get_attendance_report_by_teacher(
                 db,
                 teacher_id=current_teacher_id,

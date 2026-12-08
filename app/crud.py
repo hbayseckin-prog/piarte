@@ -809,6 +809,65 @@ def annotate_completed_telafi(db: Session, entries: list[dict]) -> list[dict]:
 	return entries
 
 
+def list_open_telafi_alinacak_entries(
+	db: Session,
+	*,
+	teacher_id: int | None = None,
+	start_date: date | None = None,
+	end_date: date | None = None,
+) -> list[dict]:
+	"""Telafisi henüz kapanmamış Telafisi Alınacak yoklamaları döndürür."""
+	stmt = (
+		select(models.Attendance)
+		.outerjoin(models.Lesson, models.Attendance.lesson_id == models.Lesson.id)
+		.where(models.Attendance.status == "TELAFI_ALINACAK")
+	)
+	if teacher_id:
+		stmt = stmt.where(models.Lesson.teacher_id == teacher_id)
+	if start_date:
+		stmt = stmt.where(models.Attendance.marked_at >= datetime.combine(start_date, datetime.min.time()))
+	if end_date:
+		stmt = stmt.where(models.Attendance.marked_at <= datetime.combine(end_date, datetime.max.time()))
+	stmt = stmt.order_by(models.Attendance.marked_at.desc(), models.Attendance.id.desc())
+	attendances = db.scalars(stmt).all()
+	if not attendances:
+		return []
+
+	lesson_ids = {att.lesson_id for att in attendances if att.lesson_id}
+	student_ids = {att.student_id for att in attendances if att.student_id}
+	lessons_map = {
+		lesson.id: lesson
+		for lesson in db.scalars(select(models.Lesson).where(models.Lesson.id.in_(lesson_ids))).all()
+	} if lesson_ids else {}
+	students_map = {
+		student.id: student
+		for student in db.scalars(select(models.Student).where(models.Student.id.in_(student_ids))).all()
+	} if student_ids else {}
+	teacher_ids = {lesson.teacher_id for lesson in lessons_map.values() if lesson.teacher_id}
+	course_ids = {lesson.course_id for lesson in lessons_map.values() if lesson.course_id}
+	teachers_map = {
+		teacher.id: teacher
+		for teacher in db.scalars(select(models.Teacher).where(models.Teacher.id.in_(teacher_ids))).all()
+	} if teacher_ids else {}
+	courses_map = {
+		course.id: course
+		for course in db.scalars(select(models.Course).where(models.Course.id.in_(course_ids))).all()
+	} if course_ids else {}
+
+	entries: list[dict] = []
+	for att in attendances:
+		lesson = lessons_map.get(att.lesson_id)
+		entries.append({
+			"attendance": att,
+			"lesson": lesson,
+			"student": students_map.get(att.student_id),
+			"teacher": teachers_map.get(lesson.teacher_id) if lesson and lesson.teacher_id else None,
+			"course": courses_map.get(lesson.course_id) if lesson and lesson.course_id else None,
+		})
+	annotate_completed_telafi(db, entries)
+	return [entry for entry in entries if not entry.get("telafi_completed")]
+
+
 def annotate_report_completed_telafi(db: Session, report: list[dict]) -> list[dict]:
 	"""Puantaj satırlarına, listedeki telafisi alınacak kayıtların kapanış tarihlerini ekler."""
 	student_ids = []

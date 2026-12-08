@@ -1205,6 +1205,7 @@ def dashboard(
             "attendance_view": (attendance_view or "yoklama").strip() or "yoklama",
         },
     }
+    context.update(pending_telafi_panel_context(request, db, allow_teacher_filter=True))
     return templates.TemplateResponse("dashboard.html", context)
 
 
@@ -1727,6 +1728,12 @@ def teacher_panel(request: Request, selected_teacher_id: int | None = None, star
             "end_date": end_date or "",
             "status_filter": status_filter,
         }
+        context.update(pending_telafi_panel_context(
+            request,
+            db,
+            force_teacher_id=int(current_teacher_id),
+            allow_teacher_filter=False,
+        ))
         return templates.TemplateResponse("teacher_panel.html", context)
     except Exception as e:
         import logging
@@ -3426,6 +3433,59 @@ def ui_teacher_detail(teacher_id: int, request: Request, db: Session = Depends(g
     return templates.TemplateResponse("teacher_detail.html", {"request": request, "teacher": teacher, "lessons_with_students": lessons_with_students, "teacher_students": teacher_students})
 
 
+_PENDING_TELAFI_QUERY_KEYS = frozenset({
+    "pending_telafi",
+    "pending_telafi_start",
+    "pending_telafi_end",
+    "pending_telafi_teacher_id",
+})
+
+
+def pending_telafi_panel_context(
+    request: Request,
+    db: Session,
+    *,
+    force_teacher_id: int | None = None,
+    allow_teacher_filter: bool = False,
+) -> dict:
+    """Anasayfa altındaki telafisi alınacak listesi. Butona basılınca tamamı gelir."""
+    from urllib.parse import urlencode
+
+    qp = request.query_params
+    requested = (qp.get("pending_telafi") or "").strip() == "1"
+    start_raw = (qp.get("pending_telafi_start") or "").strip()
+    end_raw = (qp.get("pending_telafi_end") or "").strip()
+    start_date = _parse_optional_date(start_raw)
+    end_date = _parse_optional_date(end_raw)
+    teacher_raw = ""
+    teacher_id = force_teacher_id
+    if allow_teacher_filter:
+        teacher_raw = (qp.get("pending_telafi_teacher_id") or "").strip()
+        teacher_id = int(teacher_raw) if teacher_raw.isdigit() else None
+        if teacher_id is None:
+            teacher_raw = ""
+    rows = []
+    if requested:
+        rows = crud.list_open_telafi_alinacak_entries(
+            db,
+            teacher_id=teacher_id,
+            start_date=start_date,
+            end_date=end_date,
+        )
+    preserved = [(key, value) for key, value in qp.multi_items() if key not in _PENDING_TELAFI_QUERY_KEYS]
+    clear_qs = urlencode(preserved)
+    return {
+        "pending_telafi_requested": requested,
+        "pending_telafi_rows": rows,
+        "pending_telafi_start": start_raw if start_date else "",
+        "pending_telafi_end": end_raw if end_date else "",
+        "pending_telafi_teacher_id": teacher_raw,
+        "pending_telafi_show_teacher_filter": allow_teacher_filter,
+        "pending_telafi_preserved": preserved,
+        "pending_telafi_clear_url": request.url.path + (f"?{clear_qs}" if clear_qs else ""),
+    }
+
+
 def _parse_optional_date(value: str | None):
     from datetime import date as date_cls
     if not value or not str(value).strip():
@@ -5052,6 +5112,7 @@ def staff_panel(
             "courses": courses,
             "filters": filters,
             "attendances": attendances_with_details,
+            **pending_telafi_panel_context(request, db, allow_teacher_filter=True),
         })
     except Exception as e:
         import logging

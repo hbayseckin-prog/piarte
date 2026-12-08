@@ -1744,6 +1744,21 @@ VALID_PAYMENT_STATUS_FILTERS = frozenset({"needs_payment", "waiting", "paid"})
 _ATTENDANCE_STATUSES_FOR_PAYMENT = STUDENT_LESSON_STATUSES
 
 
+def payment_cycle_note(total_lessons: int, total_paid_sets: int, has_lesson_today: bool) -> str:
+	"""Ödeme gerekli satırında, 4 derslik sete göre toplam dersin yanındaki not.
+
+	Ödenen setlerin karşıladığı ders aşıldıysa kaç ders geçtiği,
+	tam sette ve öğrencinin bugün dersi varsa ödeme uyarısı döner.
+	"""
+	covered = total_paid_sets * PACKAGE_LESSON_SIZE
+	overdue = total_lessons - covered
+	if overdue > 0:
+		return f"{overdue} ders geçmiş"
+	if total_lessons > 0 and overdue == 0 and has_lesson_today:
+		return "bugün ödeme gerekli"
+	return ""
+
+
 def classify_payment_status(total_lessons: int, total_paid_sets: int) -> dict:
 	position_in_set = total_lessons % 4
 	lessons_covered_by_payment = total_paid_sets * 4
@@ -1924,6 +1939,13 @@ def build_payment_status_list(
 
 		lesson_days_str = ", ".join(sorted(lesson_days)) if lesson_days else "-"
 		lesson_courses_str = ", ".join(sorted(lesson_courses)) if lesson_courses else "-"
+		if include_staff_fields and status_filter == "needs_payment":
+			today_name = WEEKDAY_MAP_TR[date.today().weekday()]
+			item["payment_cycle_note"] = payment_cycle_note(
+				int(item.get("total_lessons") or 0),
+				int(item.get("total_paid_sets") or 0),
+				today_name in lesson_days,
+			)
 		students_needing_payment_lessons[student.id] = {
 			"lesson_days": lesson_days_str,
 			"lesson_courses": lesson_courses_str,

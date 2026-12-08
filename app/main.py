@@ -1626,9 +1626,24 @@ def teacher_panel(request: Request, selected_teacher_id: int | None = None, star
         </html>
         """, status_code=400)
     try:
-        # Ders programında pasif öğrenciler hiç gösterilmez (yoklama/puantaj yine tüm öğrencilerle hesaplanır).
-        # Seçilen öğretmen ID'si yoksa, kendi ID'sini kullan
-        display_teacher_id = selected_teacher_id if selected_teacher_id else current_teacher_id
+        # Öğretmen paneli programı ve puantajı yalnızca giriş yapan öğretmene aittir.
+        try:
+            current_teacher_id = int(current_teacher_id)
+        except (TypeError, ValueError):
+            current_teacher_id = None
+        if not current_teacher_id:
+            return HTMLResponse(content="""
+            <!DOCTYPE html>
+            <html>
+            <head><title>Hata - Piarte</title></head>
+            <body>
+                <h2>Hata</h2>
+                <p>Öğretmen bilgisi bulunamadı. Lütfen yönetici ile iletişime geçin.</p>
+                <a href="/logout">Çıkış Yap</a>
+            </body>
+            </html>
+            """, status_code=400)
+        display_teacher_id = current_teacher_id
         
         # Tarih filtrelerini parse et
         from datetime import date
@@ -1651,10 +1666,11 @@ def teacher_panel(request: Request, selected_teacher_id: int | None = None, star
         if status_filter not in {"PRESENT", "EXCUSED_ABSENT", "UNEXCUSED_ABSENT", "TELAFI_ALINACAK", "TELAFI"}:
             status_filter = ""
         
-        # Tüm öğretmenleri getir
-        all_teachers = crud.list_teachers(db)
+        # Yalnızca giriş yapan öğretmen
+        current_teacher = crud.get_teacher(db, display_teacher_id)
+        all_teachers = [current_teacher] if current_teacher else []
         
-        # Seçilen öğretmenin derslerini getir
+        # Giriş yapan öğretmenin derslerini getir
         lessons_with_students = crud.lessons_with_students_by_teacher(db, display_teacher_id)
         formatted_lessons = format_lessons_for_schedule(lessons_with_students)
         # Öğretmene atanmış öğrencileri getir
@@ -1683,10 +1699,10 @@ def teacher_panel(request: Request, selected_teacher_id: int | None = None, star
                 logging.error(f"Öğrenci listesi hatası: {e}")
                 teacher_students = []
         
-        # Tüm öğretmenler için haftalık ders programını hazırla (saat bazlı grid için)
+        # Haftalık program yalnız giriş yapan öğretmen için
         teachers_schedules = build_teachers_schedules(db, all_teachers)
         
-        # Puantaj raporunu hesapla (sadece kendi öğretmeni için)
+        # Puantaj: durum filtresinin her seçeneğinde yalnız giriş yapan öğretmen
         attendance_report = []
         attendance_totals = None
         if current_teacher_id:
@@ -1698,6 +1714,10 @@ def teacher_panel(request: Request, selected_teacher_id: int | None = None, star
                 status=status_filter or None,
                 include_telafi_alinacak=True,
             )
+            attendance_report = [
+                item for item in attendance_report
+                if item.get("teacher") and item["teacher"].id == current_teacher_id
+            ]
             if status_filter == "TELAFI_ALINACAK":
                 crud.annotate_report_completed_telafi(db, attendance_report)
             # Toplamları hesapla

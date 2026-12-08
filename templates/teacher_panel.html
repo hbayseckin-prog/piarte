@@ -152,17 +152,14 @@
 			<option value="TELAFI_ALINACAK" {% if status_filter == 'TELAFI_ALINACAK' %}selected{% endif %}>Telafisi Alınacak</option>
 			<option value="TELAFI" {% if status_filter == 'TELAFI' %}selected{% endif %}>Telafi</option>
 		</select>
-		{% if selected_teacher_id %}
-		<input type="hidden" name="selected_teacher_id" value="{{ selected_teacher_id }}" />
-		{% endif %}
 		<div class="btn-group" style="width:100%;margin-top:8px;">
 			<button type="submit" style="flex:1;">Filtrele</button>
-			<a href="/ui/teacher{% if selected_teacher_id %}?selected_teacher_id={{ selected_teacher_id }}{% endif %}" style="padding:12px 20px;background:#fff;color:#0f172a;border:1px solid var(--border);border-radius:8px;text-decoration:none;font-weight:500;display:inline-flex;align-items:center;justify-content:center;flex:1;">Temizle</a>
+			<a href="/ui/teacher" style="padding:12px 20px;background:#fff;color:#0f172a;border:1px solid var(--border);border-radius:8px;text-decoration:none;font-weight:500;display:inline-flex;align-items:center;justify-content:center;flex:1;">Temizle</a>
 		</div>
 	</form>
 	
 	{% if attendance_report %}
-		{% for teacher_report in attendance_report %}
+		{% for teacher_report in attendance_report if teacher_report.teacher.id == current_teacher_id %}
 		<div style="margin-bottom:32px;border:1px solid var(--border);border-radius:12px;padding:16px;background:#f9fafb;">
 			<h4 style="margin:0 0 16px 0;color:#0f172a;font-size:18px;font-weight:600;padding-bottom:12px;border-bottom:2px solid var(--border);">
 				{{ teacher_report.teacher.first_name }} {{ teacher_report.teacher.last_name }}
